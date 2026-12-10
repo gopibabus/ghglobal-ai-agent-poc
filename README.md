@@ -28,4 +28,6 @@ The tests use PostgreSQL and a deterministic reply model. Each test uses its own
 
 Start with the composer in `apps/web`. The FastAPI conversation routes receive the message, and the chat module saves it before reading the history that fits the model's input budget. The LangChain integration sends those messages to the configured model. FastAPI streams reply text back to the browser and signals completion after PostgreSQL saves the assistant message.
 
+[Codebase guide](docs/codebase-guide.md) covers backend startup, the path of a streamed reply, and what each source file owns.
+
 [Milestone spec](docs/specs/local-chat-milestone.md) · [Implementation checkpoints](docs/specs/local-chat-checkpoints.md)
