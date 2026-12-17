@@ -1,0 +1,61 @@
+name: gh-global-chat
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: chat
+      POSTGRES_USER: chat
+      POSTGRES_PASSWORD: chat
+    volumes:
+      - chat-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "chat", "-d", "chat"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ./apps/api
+      target: runtime
+    environment:
+      DATABASE_URL: postgresql://chat:chat@db:5432/chat
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-nano}
+      CHAT_CONTEXT_TOKENS: ${CHAT_CONTEXT_TOKENS:-8000}
+      CHAT_REPLY_TIMEOUT: ${CHAT_REPLY_TIMEOUT:-90}
+    ports:
+      - "127.0.0.1:${CHAT_API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/conversations', timeout=2).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+
+  web:
+    build: ./apps/web
+    environment:
+      CHAT_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${CHAT_WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api-test:
+    profiles: ["test"]
+    build:
+      context: ./apps/api
+      target: test
+    environment:
+      TEST_DATABASE_URL: postgresql://chat:chat@db:5432/chat
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  chat-data:
